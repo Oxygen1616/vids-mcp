@@ -2,14 +2,14 @@
 import { PLAYBOOK } from "./playbook.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { addCaptions, blurBox, planCheck, switchAccount, clearScenes, cornerPresenter, placeLayer, seekTo, setSound, splitScene, uploadMedia, customAvatar, finishCustomAvatar, exportVideo, extendClip, generateClip, makeMusic, upscaleClip, insertClip, listAvatars, makeAvatar, makeVoiceover, listVoices, newVideo, openVideo, prepareClip, prepareScript, sheetClips, status } from "./vids.js";
 
 // A stray rejected promise must never take the whole tool down (one did, mid-validation).
 process.on("unhandledRejection", (err) => console.error("vids-mcp: unhandled rejection:", err));
-
-const server = new McpServer({ name: "vids-mcp", version: "0.1.0" });
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = async (work: Promise<unknown>): Promise<ToolResult> => {
@@ -48,6 +48,9 @@ const patient = async (tool: string, work: Promise<unknown>): Promise<unknown> =
 };
 
 const video = z.string().optional().describe("Vids video link or id to work in. Default: the video already open in the Vids tab.");
+
+function createMcpServer(): McpServer {
+  const server = new McpServer({ name: "vids-mcp", version: "0.1.0" });
 
 server.registerTool(
   "vids_status",
@@ -410,4 +413,76 @@ server.registerTool(
   },
 );
 
-await server.connect(new StdioServerTransport());
+  return server;
+}
+
+function readBody(req: IncomingMessage, limit: number): Promise<string> {
+  return new Promise((ok, fail) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > limit) {
+        fail(new Error("Body too large."));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on("end", () => ok(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", fail);
+  });
+}
+
+const json = (res: ServerResponse, code: number, data: unknown) => {
+  res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify(data));
+};
+
+const httpPort = process.env.VIDS_MCP_PORT ? Number(process.env.VIDS_MCP_PORT) : 0;
+if (httpPort > 0) {
+  const bind = process.env.VIDS_MCP_BIND ?? "0.0.0.0";
+  const pinned = process.env.VIDS_MCP_TOKEN?.trim();
+  const token = pinned || randomBytes(24).toString("hex");
+  const extraHosts = (process.env.VIDS_MCP_ALLOW_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+  const allowAnyHost = extraHosts.includes("*");
+  const allowedHosts = new Set([`127.0.0.1:${httpPort}`, `localhost:${httpPort}`, "127.0.0.1", "localhost", ...extraHosts]);
+  for (const h of extraHosts) {
+    if (h.includes(":")) allowedHosts.add(h.split(":")[0]);
+  }
+
+  const httpServer = createServer(async (req, res) => {
+    try {
+      if (!allowAnyHost && !allowedHosts.has(req.headers.host ?? "")) return json(res, 403, { error: "Bad host." });
+      const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+      if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { name: "vids-mcp" });
+      if (req.method === "GET" && url.pathname === "/") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return res.end(`<!doctype html><html><body style="font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:2rem;"><h1>Vids MCP</h1><p>Streamable HTTP MCP endpoint: <code>/mcp</code></p><p>Health check: <a href="/api/health" style="color:#60a5fa">/api/health</a></p></body></html>`);
+      }
+
+      const bearer = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+      const given = req.headers["x-vids-token"] ?? req.headers["x-flow-token"] ?? bearer ?? url.searchParams.get("token");
+      if (given !== token) return json(res, 401, { error: "Missing or wrong token." });
+
+      if (url.pathname === "/mcp") {
+        const mcp = createMcpServer();
+        const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+        res.on("close", () => {
+          void transport.close();
+          void mcp.close();
+        });
+        await mcp.connect(transport);
+        const raw = req.method === "POST" ? await readBody(req, 4 * 1024 * 1024) : "";
+        return await transport.handleRequest(req, res, raw ? JSON.parse(raw) : undefined);
+      }
+      json(res, 404, { error: "Not found." });
+    } catch (err) {
+      json(res, 400, { error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  httpServer.listen(httpPort, bind, () => {
+    console.log(`vids-mcp listening on http://${bind}:${httpPort}/mcp`);
+  });
+} else {
+  await createMcpServer().connect(new StdioServerTransport());
+}

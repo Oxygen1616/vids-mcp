@@ -34,7 +34,8 @@ const SIGN_IN_FOR_VIDS = /^https:\/\/accounts\.google\.com\/.*docs\.google\.com(
 export const HOME_DIR = process.env.VIDS_MCP_HOME ?? join(homedir(), ".vids-mcp");
 const PROFILE_DIR = process.env.VIDS_MCP_PROFILE ?? join(homedir(), ".flow-mcp", "chrome-profile");
 export const CDP_PORT = Number(process.env.VIDS_MCP_CDP_PORT ?? 9333);
-const CDP_URL = `http://127.0.0.1:${CDP_PORT}`;
+const REMOTE_CDP_URL = process.env.VIDS_MCP_CDP_URL?.trim();
+const CDP_URL = REMOTE_CDP_URL || `http://127.0.0.1:${CDP_PORT}`;
 
 const CHROME_PATHS = [
   process.env.VIDS_MCP_CHROME,
@@ -75,7 +76,12 @@ async function launchChrome(): Promise<void> {
 
 export async function getBrowser(): Promise<Browser> {
   if (browser?.isConnected()) return browser;
-  if (!(await cdpUp())) await launchChrome();
+  if (!(await cdpUp())) {
+    if (REMOTE_CDP_URL) {
+      throw new Error(`Brave CDP is not reachable at ${CDP_URL}. Ensure Brave is running on Umbrel.`);
+    }
+    await launchChrome();
+  }
   browser = await chromium.connectOverCDP(CDP_URL);
   return browser;
 }
