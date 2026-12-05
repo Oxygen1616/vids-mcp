@@ -85,6 +85,15 @@ pre.log{
 .media-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 13px var(--mono);margin-bottom:8px}
 .media-head a{color:var(--go);text-decoration:none}
 video,audio{width:100%;border-radius:6px;background:#000}
+.plan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.stat{background:var(--ink);border:2px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat small{display:block;font:700 11px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.stat b{display:block;font:700 15px var(--body);margin-top:2px;color:var(--bone)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:700 12px var(--mono);padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:var(--ink);color:var(--dim)}
+.chip.ok{border-color:rgba(159,224,106,.45);color:var(--go);background:rgba(159,224,106,.08)}
+details.raw{margin-top:10px}
+details.raw summary{cursor:pointer;font:700 12px var(--mono);color:var(--dim);user-select:none}
 </style>
 </head>
 <body>
@@ -293,9 +302,18 @@ video,audio{width:100%;border-radius:6px;background:#000}
     </main>
 
     <aside class="side">
+      <section class="card" id="plan-card" hidden>
+        <h2>Account &amp; Plan <small id="plan-badge">Ready</small></h2>
+        <div id="plan-summary"></div>
+      </section>
+
       <section class="card">
-        <h2>Console &amp; Live Task <small id="task-state">Idle</small></h2>
-        <pre id="console-log" class="log">Ready. Click Status to inspect your Google Vids tab in Brave.</pre>
+        <h2>Live Task <small id="task-state">Idle</small></h2>
+        <div id="task-summary" style="font-size:15px;color:var(--bone)">Ready. Click Status or Plan to inspect your Google Vids session.</div>
+        <details class="raw">
+          <summary>Raw JSON Output</summary>
+          <pre id="console-log" class="log">Ready.</pre>
+        </details>
       </section>
 
       <section class="card">
@@ -311,8 +329,77 @@ const TOKEN = "__VIDS_TOKEN__";
 const headers = () => ({ "content-type": "application/json", "x-vids-token": TOKEN });
 const mediaUrl = (p) => `/media?token=${encodeURIComponent(TOKEN)}&path=${encodeURIComponent(p)}`;
 
+function redactEmail(str) {
+  return typeof str === "string" ? str.replace(/\s*\([^)]*@[^)]*\)/g, "").trim() : "";
+}
+
+function firstNameOf(str) {
+  return redactEmail(str).split(/[\s,]+/)[0] || "";
+}
+
 function setLog(obj) {
-  document.getElementById("console-log").textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+  const clean = obj && typeof obj === "object" && obj.account ? { ...obj, account: redactEmail(obj.account) } : obj;
+  document.getElementById("console-log").textContent = typeof clean === "string" ? clean : JSON.stringify(clean, null, 2);
+}
+
+function renderPlanCard(p) {
+  const card = document.getElementById("plan-card");
+  const isPaid = String(p.plan || "").toLowerCase().includes("paid");
+  document.getElementById("plan-badge").textContent = isPaid ? "Paid Plan" : "Free Plan";
+  const modes = p.modes || {};
+  const chips = [
+    ["Create", modes.create],
+    ["Edit", modes.edit],
+    ["Animate", modes.animate],
+    ["Extend", modes.extend],
+    ["Extend Upload", p.extend_uploaded_video],
+    ["Avatar", p.avatar],
+    ["Voiceover", p.voiceover],
+    ["Music", p.music],
+  ];
+  document.getElementById("plan-summary").innerHTML = `
+    <div class="plan-grid">
+      <div class="stat"><small>Account</small><b>${firstNameOf(p.account) || "Google"}</b></div>
+      <div class="stat"><small>Clips Remaining</small><b>${p.clips_left_this_month ? "Available" : "Limit Reached"}</b></div>
+      <div class="stat"><small>Clip Length</small><b>${p.clip_seconds || "3-15"} sec</b></div>
+      <div class="stat"><small>Resolutions</small><b>${(p.resolutions || ["720p"]).join(" · ")}</b></div>
+    </div>
+    <div class="chips">${chips.map(([k, v]) => `<span class="chip ${v ? "ok" : ""}">${v ? "✓ " : "✕ "}${k}</span>`).join("")}</div>
+  `;
+  card.hidden = false;
+}
+
+function renderTaskSummary(action, data) {
+  const el = document.getElementById("task-summary");
+  if (!data || typeof data !== "object") {
+    el.textContent = String(data || "Done");
+    return;
+  }
+  if (data.error) {
+    el.innerHTML = `<span style="color:var(--bad)">Error: ${data.error}</span>`;
+    return;
+  }
+  if (action === "status") {
+    const v = data.video;
+    el.innerHTML = v
+      ? `<b>Active Video:</b> <a href="${data.page}" target="_blank" style="color:var(--go)">${v.title || v.id}</a> <span style="color:var(--dim)">(${String(v.length || "").replace(/\s+/g, " ")})</span>`
+      : `Signed in${firstNameOf(data.account) ? " as <b>" + firstNameOf(data.account) + "</b>" : ""}. No video open yet — create or open one in <b>Session</b>.`;
+    return;
+  }
+  if (action === "plan") {
+    renderPlanCard(data);
+    el.textContent = "Account plan & capabilities updated above.";
+    return;
+  }
+  if (data.file) {
+    el.innerHTML = `Saved <b>${data.file.split("/").pop()}</b>${data.seconds ? ` (${data.seconds}s)` : ""}`;
+    return;
+  }
+  if (data.title || data.url) {
+    el.innerHTML = `Opened <b>${data.title || data.id}</b>`;
+    return;
+  }
+  el.textContent = `${action} completed.`;
 }
 
 function setTally(state, label) {
@@ -356,6 +443,7 @@ async function api(action, body = {}) {
   }
   document.getElementById("task-state").textContent = "Done";
   setTally("ready", "Ready");
+  renderTaskSummary(action, data);
   refreshFiles();
   return data;
 }
@@ -363,12 +451,7 @@ async function api(action, body = {}) {
 async function checkStatus() {
   try {
     const s = await api("status");
-    const rawAccount = typeof s.account === "string" ? s.account : "";
-    const firstName = rawAccount.replace(/\s*\([^)]*\).*$/, "").trim().split(/\s+/)[0] || "";
-    if (s.account) {
-      s.account = rawAccount.replace(/\s*\([^)]*@[^)]*\)/g, "").trim();
-      setLog(s);
-    }
+    const firstName = firstNameOf(s.account);
     const hint = document.getElementById("session-hint");
     if (s.signed_in === false) {
       setTally("down", "Not signed in");
