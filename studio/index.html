@@ -27,19 +27,30 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;z
 header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:12px 0 10px}
 h1{font:900 clamp(34px,8.5vw,52px)/.9 var(--display);letter-spacing:.01em;text-transform:uppercase}
 h1 span{color:var(--tally)}
-.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:700 15px var(--mono)}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:700 14px var(--mono)}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid var(--line);border-radius:99px;background:var(--ink2)}
 .tally{width:12px;height:12px;border-radius:50%;background:var(--dim)}
 .tally.ready{background:var(--go);box-shadow:0 0 14px var(--go)}
 .tally.rolling{background:var(--tally);box-shadow:0 0 16px var(--tally);animation:blink 1s steps(2) infinite}
 .tally.down{background:var(--bad)}
 @keyframes blink{50%{opacity:.25}}
-.hint{margin-top:12px;padding:12px 14px;border-left:5px solid var(--warn);background:var(--ink2);border-radius:var(--r);font-size:16px}
-.cols{display:grid;gap:22px;margin-top:16px}
-@media(min-width:1040px){.cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}}
-h2{font:800 30px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+.hint{margin:8px 0 6px;padding:12px 14px;border-left:5px solid var(--warn);background:var(--ink2);border-radius:var(--r);font-size:16px}
+.tabs{position:sticky;top:0;z-index:30;display:flex;gap:6px;overflow-x:auto;padding:10px 16px;margin:0 -16px;background:var(--ink);border-top:2px solid var(--line);border-bottom:2px solid var(--line);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;min-height:48px;padding:4px 16px;font:800 19px/1.05 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--ink2);border:2px solid var(--line);border-radius:10px;cursor:pointer;white-space:nowrap;text-align:left}
+.tabs button:hover{color:var(--bone);border-color:#5a4f43}
+.tabs button.on{background:var(--tally);border-color:var(--tally);color:var(--ink)}
+.tabs button small{display:block;font:700 12px var(--mono);letter-spacing:0;text-transform:none;opacity:.82}
+.cols{display:grid;gap:22px;margin-top:18px}
+@media(min-width:1040px){.cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:76px;max-height:calc(100vh - 94px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}}
+.panel{display:none;animation:rise .28s both}
+.panel.on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.step{font:700 13px var(--mono);color:var(--tally);letter-spacing:.14em;text-transform:uppercase;margin-bottom:3px}
+.lede{color:var(--dim);font-size:15px;margin:0 0 12px;max-width:70ch}
+h2{font:800 30px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px;display:flex;align-items:baseline;gap:10px}
 h2 small{font:700 14px var(--mono);color:var(--dim);letter-spacing:0}
-section{margin-bottom:20px}
+section.card{margin-bottom:20px}
 .card{background:var(--ink2);border:2px solid var(--line);border-radius:var(--r);padding:16px}
 label.f{display:block;font:700 13px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px}
 label.f:first-child{margin-top:0}
@@ -47,29 +58,27 @@ input[type=text],input[type=number],textarea,select{
   width:100%;padding:10px 12px;background:var(--ink);border:2px solid var(--line);border-radius:8px;
   color:var(--bone);font:500 16px/1.4 var(--body)
 }
-textarea{min-height:92px;resize:vertical}
+textarea{min-height:96px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--tally)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 @media(max-width:680px){.row2,.row3{grid-template-columns:1fr}}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.tab{background:var(--ink2);color:var(--dim);border:2px solid var(--line);border-radius:99px;padding:8px 16px;font:700 14px var(--mono);text-transform:uppercase;cursor:pointer}
-.tab.active{background:var(--tally);color:var(--ink);border-color:var(--tally)}
 button.btn{
   background:var(--tally);color:var(--ink);border:none;border-radius:8px;padding:12px 18px;
   font:800 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;margin-top:14px
 }
 button.btn:hover{filter:brightness(1.08)}
 button.btn:disabled{opacity:.45;cursor:not-allowed}
-button.btn.sec{background:var(--ink3);color:var(--bone);border:2px solid var(--line);font:700 14px var(--mono);padding:9px 13px;margin-top:0}
+button.btn.sec{background:var(--ink3);color:var(--bone);border:2px solid var(--line);font:700 14px var(--mono);padding:8px 13px;margin-top:0}
 button.btn.sec:hover{border-color:var(--bone)}
-.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.actions button.btn{margin-top:0}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--bone);margin-top:10px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--tally)}
 pre.log{
   background:var(--ink);border:2px solid var(--line);border-radius:8px;padding:12px;
   font:500 13px/1.45 var(--mono);color:#93c5fd;white-space:pre-wrap;word-break:break-word;
-  max-height:260px;overflow:auto;margin-top:10px
+  max-height:240px;overflow:auto;margin-top:8px
 }
 .media-item{background:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
 .media-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 13px var(--mono);margin-bottom:8px}
@@ -83,7 +92,7 @@ video,audio{width:100%;border-radius:6px;background:#000}
   <header>
     <div>
       <h1>Vids <span>Studio</span></h1>
-      <div style="font:700 13px var(--mono);color:var(--dim);margin-top:4px">GOOGLE VIDS AUTOMATION · BRAVE CDP + MCP</div>
+      <div style="font:700 12px var(--mono);color:var(--dim);margin-top:4px">GOOGLE VIDS AUTOMATION · BRAVE CDP + MCP</div>
     </div>
     <div class="status">
       <div class="pill"><span id="tally-dot" class="tally"></span><span id="status-label">Checking...</span></div>
@@ -95,171 +104,192 @@ video,audio{width:100%;border-radius:6px;background:#000}
 
   <div id="session-hint" class="hint" hidden></div>
 
+  <nav class="tabs" id="tabs">
+    <button data-tab="clip" class="on" onclick="showTab('clip', this)">AI Video Clip<small>Omni 720p / 1080p</small></button>
+    <button data-tab="avatar" onclick="showTab('avatar', this)">AI Avatar<small>presenters</small></button>
+    <button data-tab="audio" onclick="showTab('audio', this)">Voice &amp; Music<small>Gemini TTS &amp; audio</small></button>
+    <button data-tab="export" onclick="showTab('export', this)">Upload &amp; Export<small>1080p MP4 / GIF</small></button>
+    <button data-tab="session" onclick="showTab('session', this)">Session<small>project &amp; Drive</small></button>
+  </nav>
+
   <div class="cols">
-    <div class="main">
-      <section class="card">
-        <h2>Project &amp; Session <small>Drive / Vids Tab</small></h2>
-        <div class="row2">
-          <div>
-            <label class="f">New Video Title</label>
-            <div style="display:flex;gap:8px">
-              <input id="new-title" type="text" placeholder="Untitled video">
-              <button class="btn sec" onclick="createNewVideo()">Create</button>
-            </div>
-          </div>
-          <div>
-            <label class="f">Open Existing Video (URL or ID)</label>
-            <div style="display:flex;gap:8px">
-              <input id="open-id" type="text" placeholder="https://docs.google.com/videos/d/...">
-              <button class="btn sec" onclick="openExistingVideo()">Open</button>
-            </div>
-          </div>
-        </div>
-        <div class="row2" style="margin-top:10px">
-          <div>
-            <label class="f">Active Project Folder</label>
-            <input id="project-name" type="text" value="vids-studio">
-          </div>
-          <div>
-            <label class="f">Switch Google Account (index / email)</label>
-            <div style="display:flex;gap:8px">
-              <input id="acct-input" type="text" placeholder="0 or name@gmail.com">
-              <button class="btn sec" onclick="switchAcct()">Switch</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div class="tabs">
-        <button class="tab active" onclick="showTab('clip', this)">AI Video Clip</button>
-        <button class="tab" onclick="showTab('avatar', this)">AI Avatar</button>
-        <button class="tab" onclick="showTab('audio', this)">Voiceover &amp; Music</button>
-        <button class="tab" onclick="showTab('export', this)">Upload &amp; Export</button>
-      </div>
-
-      <section id="tab-clip" class="card">
+    <main>
+      <section class="panel on" data-panel="clip">
+        <div class="step">Clip Generator</div>
         <h2>AI Video Clip <small>Omni 720p / 1080p</small></h2>
-        <div class="row3">
-          <div>
-            <label class="f">Mode</label>
-            <select id="clip-mode">
-              <option value="create" selected>create (text to video)</option>
-              <option value="animate">animate (image to video)</option>
-              <option value="edit">edit (change video)</option>
-              <option value="extend">extend (continue video)</option>
-            </select>
-          </div>
-          <div>
-            <label class="f">Seconds (3–15)</label>
-            <input id="clip-seconds" type="number" min="3" max="15" value="8">
-          </div>
-          <div>
-            <label class="f">Resolution &amp; Aspect</label>
-            <div style="display:flex;gap:6px">
-              <select id="clip-res">
-                <option value="720p" selected>720p</option>
-                <option value="1080p">1080p</option>
-              </select>
-              <select id="clip-aspect">
-                <option value="16:9" selected>16:9</option>
-                <option value="9:16">9:16</option>
+        <p class="lede">Generate 3–15 second AI video clips inside Google Vids, animate an image, edit an existing clip, or extend your newest clip seamlessly.</p>
+        <div class="card">
+          <div class="row3">
+            <div>
+              <label class="f">Mode</label>
+              <select id="clip-mode">
+                <option value="create" selected>create (text to video)</option>
+                <option value="animate">animate (image to video)</option>
+                <option value="edit">edit (change video)</option>
+                <option value="extend">extend (continue video)</option>
               </select>
             </div>
-          </div>
-        </div>
-        <label class="f">Prompt</label>
-        <textarea id="clip-prompt" placeholder="Describe the shot: subject, action, camera movement, lighting, style..."></textarea>
-        <div class="row2">
-          <div>
-            <label class="f">Optional Avatar (@Name in prompt)</label>
-            <input id="clip-avatar" type="text" placeholder="e.g. Mia or Me">
-          </div>
-          <div>
-            <label class="f">Optional Source File (upload for animate/edit/extend)</label>
-            <input id="clip-file-upload" type="file" onchange="uploadPicked(this, 'clip-file')">
-            <input id="clip-file" type="hidden">
-          </div>
-        </div>
-        <label class="chk"><input id="clip-insert" type="checkbox"> Insert generated clip into current Vids scene</label>
-        <div class="actions">
-          <button class="btn" onclick="runGenerateClip()">Generate Clip</button>
-          <button class="btn sec" onclick="runExtendNewest()">Extend Newest Clip</button>
-          <button class="btn sec" onclick="runUpscaleNewest()">Upscale Newest 1080p</button>
-        </div>
-      </section>
-
-      <section id="tab-avatar" class="card" hidden>
-        <h2>Talking AI Avatar <small>Max 800 chars</small></h2>
-        <div class="row2">
-          <div>
-            <label class="f">Avatar Name</label>
-            <div style="display:flex;gap:8px">
-              <select id="avatar-select"><option value="">(Default / Load avatars)</option></select>
-              <button class="btn sec" onclick="loadAvatars()">Load</button>
+            <div>
+              <label class="f">Seconds (3–15)</label>
+              <input id="clip-seconds" type="number" min="3" max="15" value="8">
+            </div>
+            <div>
+              <label class="f">Resolution &amp; Aspect</label>
+              <div style="display:flex;gap:6px">
+                <select id="clip-res">
+                  <option value="720p" selected>720p</option>
+                  <option value="1080p">1080p</option>
+                </select>
+                <select id="clip-aspect">
+                  <option value="16:9" selected>16:9</option>
+                  <option value="9:16">9:16</option>
+                </select>
+              </div>
             </div>
           </div>
-          <div>
-            <label class="f">Options</label>
-            <label class="chk"><input id="avatar-new-scene" type="checkbox"> Put in new scene</label>
-            <label class="chk"><input id="avatar-tags" type="checkbox"> Add Gemini delivery tags</label>
-          </div>
-        </div>
-        <label class="f">Avatar Script</label>
-        <textarea id="avatar-script" maxlength="800" placeholder="What should the presenter say?"></textarea>
-        <button class="btn" onclick="runAvatar()">Generate Avatar</button>
-      </section>
-
-      <section id="tab-audio" class="card" hidden>
-        <h2>Gemini Voiceover &amp; Music <small>Audio Tracks</small></h2>
-        <div class="row2">
-          <div>
-            <label class="f">Voiceover Voice</label>
-            <div style="display:flex;gap:8px">
-              <select id="voice-select"><option value="">(Default / Load voices)</option></select>
-              <button class="btn sec" onclick="loadVoices()">Load</button>
+          <label class="f">Prompt</label>
+          <textarea id="clip-prompt" placeholder="Describe the shot: subject, action, camera movement, lighting, style..."></textarea>
+          <div class="row2">
+            <div>
+              <label class="f">Optional Avatar (@Name in prompt)</label>
+              <input id="clip-avatar" type="text" placeholder="e.g. Mia or Me">
+            </div>
+            <div>
+              <label class="f">Optional Source File (animate / edit / extend)</label>
+              <input id="clip-file-upload" type="file" onchange="uploadPicked(this, 'clip-file')">
+              <input id="clip-file" type="hidden">
             </div>
           </div>
-          <div>
-            <label class="f">Options</label>
-            <label class="chk"><input id="vo-new-scene" type="checkbox"> Put in new scene</label>
-            <label class="chk"><input id="vo-tags" type="checkbox"> Add Gemini delivery tags</label>
+          <label class="chk"><input id="clip-insert" type="checkbox"> Insert generated clip into current Vids scene</label>
+          <div class="actions">
+            <button class="btn" onclick="runGenerateClip()">Generate Clip</button>
+            <button class="btn sec" onclick="runExtendNewest()">Extend Newest Clip</button>
+            <button class="btn sec" onclick="runUpscaleNewest()">Upscale Newest 1080p</button>
           </div>
         </div>
-        <label class="f">Voiceover Script (max 2,500 chars)</label>
-        <textarea id="vo-script" maxlength="2500" placeholder="Plain text narration..."></textarea>
-        <button class="btn" onclick="runVoiceover()">Generate Voiceover</button>
-
-        <hr style="border:none;border-top:2px solid var(--line);margin:18px 0">
-        <label class="f">Background Music Prompt (Pro plans)</label>
-        <input id="music-prompt" type="text" placeholder="e.g. warm acoustic lo-fi beat at 95 bpm">
-        <button class="btn sec" onclick="runMusic()">Generate Music</button>
       </section>
 
-      <section id="tab-export" class="card" hidden>
-        <h2>Upload Media &amp; Export <small>1080p MP4 / GIF</small></h2>
-        <label class="f">Upload Video, Image, or Audio into Current Scene</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input id="scene-upload" type="file">
-          <button class="btn sec" onclick="runUploadToScene()">Upload to Scene</button>
-        </div>
-
-        <hr style="border:none;border-top:2px solid var(--line);margin:18px 0">
-        <div class="row2">
-          <div>
-            <label class="f">Export Format</label>
-            <select id="export-format">
-              <option value="mp4" selected>MP4 (1920x1080, 30fps)</option>
-              <option value="gif">GIF</option>
-            </select>
+      <section class="panel" data-panel="avatar">
+        <div class="step">Presenter</div>
+        <h2>AI Avatar <small>Max 800 chars</small></h2>
+        <p class="lede">Generate a talking AI presenter video from your script and optionally place it into a new scene.</p>
+        <div class="card">
+          <div class="row2">
+            <div>
+              <label class="f">Avatar Name</label>
+              <div style="display:flex;gap:8px">
+                <select id="avatar-select"><option value="">(Default / Load avatars)</option></select>
+                <button class="btn sec" onclick="loadAvatars()">Load</button>
+              </div>
+            </div>
+            <div>
+              <label class="f">Options</label>
+              <label class="chk"><input id="avatar-new-scene" type="checkbox"> Put in new scene</label>
+              <label class="chk"><input id="avatar-tags" type="checkbox"> Add Gemini delivery tags</label>
+            </div>
           </div>
-          <div>
-            <label class="f">Export Filename (Optional)</label>
-            <input id="export-name" type="text" placeholder="my-vids-film">
-          </div>
+          <label class="f">Avatar Script</label>
+          <textarea id="avatar-script" maxlength="800" placeholder="What should the presenter say?"></textarea>
+          <button class="btn" onclick="runAvatar()">Generate Avatar</button>
         </div>
-        <button class="btn" onclick="runExport()">Export Full Vids Video</button>
       </section>
-    </div>
+
+      <section class="panel" data-panel="audio">
+        <div class="step">Soundtrack</div>
+        <h2>Voice &amp; Music <small>Gemini TTS &amp; Audio</small></h2>
+        <p class="lede">Synthesize Gemini TTS narration for the active scene or generate background music.</p>
+        <div class="card">
+          <div class="row2">
+            <div>
+              <label class="f">Voiceover Voice</label>
+              <div style="display:flex;gap:8px">
+                <select id="voice-select"><option value="">(Default / Load voices)</option></select>
+                <button class="btn sec" onclick="loadVoices()">Load</button>
+              </div>
+            </div>
+            <div>
+              <label class="f">Options</label>
+              <label class="chk"><input id="vo-new-scene" type="checkbox"> Put in new scene</label>
+              <label class="chk"><input id="vo-tags" type="checkbox"> Add Gemini delivery tags</label>
+            </div>
+          </div>
+          <label class="f">Voiceover Script (max 2,500 chars)</label>
+          <textarea id="vo-script" maxlength="2500" placeholder="Plain text narration..."></textarea>
+          <button class="btn" onclick="runVoiceover()">Generate Voiceover</button>
+
+          <hr style="border:none;border-top:2px solid var(--line);margin:18px 0">
+          <label class="f">Background Music Prompt (Pro plans)</label>
+          <input id="music-prompt" type="text" placeholder="e.g. warm acoustic lo-fi beat at 95 bpm">
+          <button class="btn sec" style="margin-top:10px" onclick="runMusic()">Generate Music</button>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="export">
+        <div class="step">Finishing</div>
+        <h2>Upload &amp; Export <small>1080p MP4 / GIF</small></h2>
+        <p class="lede">Upload local media into the current Vids scene or export the full timeline as 1080p MP4 or GIF.</p>
+        <div class="card">
+          <label class="f">Upload Video, Image, or Audio into Current Scene</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="scene-upload" type="file">
+            <button class="btn sec" onclick="runUploadToScene()">Upload</button>
+          </div>
+
+          <hr style="border:none;border-top:2px solid var(--line);margin:18px 0">
+          <div class="row2">
+            <div>
+              <label class="f">Export Format</label>
+              <select id="export-format">
+                <option value="mp4" selected>MP4 (1920x1080, 30fps)</option>
+                <option value="gif">GIF</option>
+              </select>
+            </div>
+            <div>
+              <label class="f">Export Filename (Optional)</label>
+              <input id="export-name" type="text" placeholder="my-vids-film">
+            </div>
+          </div>
+          <button class="btn" onclick="runExport()">Export Full Vids Video</button>
+        </div>
+      </section>
+
+      <section class="panel" data-panel="session">
+        <div class="step">Workspace</div>
+        <h2>Session <small>Project &amp; Drive</small></h2>
+        <p class="lede">Create or open a Google Vids document in Drive, set your output project folder, or switch Google accounts.</p>
+        <div class="card">
+          <div class="row2">
+            <div>
+              <label class="f">New Video Title</label>
+              <div style="display:flex;gap:8px">
+                <input id="new-title" type="text" placeholder="Untitled video">
+                <button class="btn sec" onclick="createNewVideo()">Create</button>
+              </div>
+            </div>
+            <div>
+              <label class="f">Open Existing Video (URL or ID)</label>
+              <div style="display:flex;gap:8px">
+                <input id="open-id" type="text" placeholder="https://docs.google.com/videos/d/...">
+                <button class="btn sec" onclick="openExistingVideo()">Open</button>
+              </div>
+            </div>
+          </div>
+          <div class="row2" style="margin-top:10px">
+            <div>
+              <label class="f">Active Project Folder</label>
+              <input id="project-name" type="text" value="vids-studio">
+            </div>
+            <div>
+              <label class="f">Switch Google Account (index / email)</label>
+              <div style="display:flex;gap:8px">
+                <input id="acct-input" type="text" placeholder="0 or name@gmail.com">
+                <button class="btn sec" onclick="switchAcct()">Switch</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <aside class="side">
       <section class="card">
@@ -291,11 +321,8 @@ function setTally(state, label) {
 }
 
 function showTab(name, btn) {
-  ["clip", "avatar", "audio", "export"].forEach(t => {
-    document.getElementById("tab-" + t).hidden = t !== name;
-  });
-  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.dataset.panel === name));
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b === btn));
 }
 
 async function api(action, body = {}) {
