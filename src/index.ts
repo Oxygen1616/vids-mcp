@@ -5,7 +5,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { randomBytes, randomUUID } from "node:crypto";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { basename, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { HOME_DIR } from "./chrome.js";
 import { addCaptions, blurBox, planCheck, switchAccount, clearScenes, cornerPresenter, placeLayer, seekTo, setSound, splitScene, uploadMedia, customAvatar, finishCustomAvatar, exportVideo, extendClip, generateClip, makeMusic, upscaleClip, insertClip, listAvatars, makeAvatar, makeVoiceover, listVoices, newVideo, openVideo, prepareClip, prepareScript, sheetClips, status } from "./vids.js";
 
 // A stray rejected promise must never take the whole tool down (one did, mid-validation).
@@ -416,7 +420,7 @@ server.registerTool(
   return server;
 }
 
-function readBody(req: IncomingMessage, limit: number): Promise<string> {
+function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
   return new Promise((ok, fail) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -427,7 +431,7 @@ function readBody(req: IncomingMessage, limit: number): Promise<string> {
         req.destroy();
       } else chunks.push(c);
     });
-    req.on("end", () => ok(Buffer.concat(chunks).toString("utf8")));
+    req.on("end", () => ok(Buffer.concat(chunks)));
     req.on("error", fail);
   });
 }
@@ -437,8 +441,52 @@ const json = (res: ServerResponse, code: number, data: unknown) => {
   res.end(JSON.stringify(data));
 };
 
+const STUDIO_HTML = fileURLToPath(new URL("../studio/index.html", import.meta.url));
+const UPLOAD_DIR = join(HOME_DIR, "uploads");
+const MIME: Record<string, string> = {
+  ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".gif": "image/gif",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+  ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4",
+};
+const inside = (file: string, dir: string) => resolve(file).startsWith(resolve(dir) + sep);
+
+function sendMedia(req: IncomingMessage, res: ServerResponse, file: string) {
+  if (!inside(file, HOME_DIR) || !existsSync(file)) return json(res, 404, { error: "Not found." });
+  const { size } = statSync(file);
+  const type = MIME[extname(file).toLowerCase()] ?? "application/octet-stream";
+  const range = req.headers.range?.match(/bytes=(\d*)-(\d*)/);
+  if (range) {
+    const start = range[1] ? Number(range[1]) : 0;
+    const end = range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    res.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${size}`, "content-length": end - start + 1 });
+    return createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { "content-type": type, "accept-ranges": "bytes", "content-length": size });
+  createReadStream(file).pipe(res);
+}
+
+function listOutputFiles(dir: string, depth = 0): { path: string; name: string; size: number; mtimeMs: number; ext: string }[] {
+  if (!existsSync(dir) || depth > 3) return [];
+  const items: { path: string; name: string; size: number; mtimeMs: number; ext: string }[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".") || entry.name === "uploads") continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      items.push(...listOutputFiles(full, depth + 1));
+    } else {
+      const ext = extname(entry.name).toLowerCase();
+      if (MIME[ext]) {
+        const st = statSync(full);
+        items.push({ path: full, name: entry.name, size: st.size, mtimeMs: st.mtimeMs, ext });
+      }
+    }
+  }
+  return items.sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, 60);
+}
+
 const httpPort = process.env.VIDS_MCP_PORT ? Number(process.env.VIDS_MCP_PORT) : 0;
 if (httpPort > 0) {
+  mkdirSync(UPLOAD_DIR, { recursive: true });
   const bind = process.env.VIDS_MCP_BIND ?? "0.0.0.0";
   const pinned = process.env.VIDS_MCP_TOKEN?.trim();
   const token = pinned || randomBytes(24).toString("hex");
@@ -455,13 +503,60 @@ if (httpPort > 0) {
       const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
       if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { name: "vids-mcp" });
       if (req.method === "GET" && url.pathname === "/") {
+        if (existsSync(STUDIO_HTML)) {
+          res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+          return res.end(readFileSync(STUDIO_HTML, "utf8").replace("__VIDS_TOKEN__", token));
+        }
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-        return res.end(`<!doctype html><html><body style="font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:2rem;"><h1>Vids MCP</h1><p>Streamable HTTP MCP endpoint: <code>/mcp</code></p><p>Health check: <a href="/api/health" style="color:#60a5fa">/api/health</a></p></body></html>`);
+        return res.end(`<!doctype html><html><body style="font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:2rem;"><h1>Vids MCP</h1><p>Streamable HTTP MCP endpoint: <code>/mcp</code></p></body></html>`);
       }
 
       const bearer = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
       const given = req.headers["x-vids-token"] ?? req.headers["x-flow-token"] ?? bearer ?? url.searchParams.get("token");
       if (given !== token) return json(res, 401, { error: "Missing or wrong token." });
+
+      if (req.method === "GET" && url.pathname === "/media") return sendMedia(req, res, url.searchParams.get("path") ?? "");
+      if (req.method === "GET" && url.pathname === "/api/files") return json(res, 200, { files: listOutputFiles(HOME_DIR) });
+
+      if (req.method === "POST" && url.pathname === "/api/upload") {
+        const name = basename(url.searchParams.get("name") ?? "upload").replace(/[^\w.-]+/g, "_");
+        const path = join(UPLOAD_DIR, `${randomBytes(4).toString("hex")}-${name}`);
+        writeFileSync(path, await readBody(req, 200 * 1024 * 1024));
+        return json(res, 200, { path });
+      }
+
+      if (req.method === "POST" && url.pathname.startsWith("/api/")) {
+        const action = url.pathname.slice(5);
+        const raw = (await readBody(req, 2 * 1024 * 1024)).toString("utf8") || "{}";
+        const body = JSON.parse(raw) as Record<string, any>;
+        const handlers: Record<string, () => Promise<unknown>> = {
+          status: () => serial(() => status()),
+          account: () => serial(() => switchAccount(body.account)),
+          plan: () => serial(() => planCheck(body.video)),
+          new_video: () => serial(() => newVideo(body.title)),
+          open_video: () => serial(() => openVideo(body.video)),
+          avatars: () => serial(() => listAvatars(body.video)),
+          voices: () => serial(() => listVoices(body.video)),
+          clips: () => serial(() => sheetClips(body.video)),
+          insert_clip: () => serial(() => insertClip(body as any)),
+          generate_clip: () => patient("vids_generate_clip", serial(() => generateClip(body as any))),
+          extend_clip: () => patient("vids_extend_clip", serial(() => extendClip(body as any))),
+          upscale: () => patient("vids_upscale", serial(() => upscaleClip(body as any))),
+          avatar: () => patient("vids_avatar", serial(() => makeAvatar(body as any))),
+          voiceover: () => patient("vids_voiceover", serial(() => makeVoiceover(body as any))),
+          music: () => patient("vids_music", serial(() => makeMusic(body as any))),
+          upload_media: () => patient("vids_upload", serial(() => uploadMedia(body as any))),
+          export: () => patient("vids_export", serial(() => exportVideo(body as any))),
+          wait: async () => {
+            const deadline = Date.now() + Math.max(5_000, PATIENCE_MS - 5_000);
+            while (Date.now() < deadline && tasks.get(body.task_id)?.status === "running") await new Promise((r) => setTimeout(r, 1000));
+            return tasks.get(body.task_id) ?? { task_id: body.task_id, status: "unknown" };
+          },
+        };
+        const fn = handlers[action];
+        if (!fn) return json(res, 404, { error: `Unknown action: ${action}` });
+        return json(res, 200, await fn());
+      }
 
       if (url.pathname === "/mcp") {
         const mcp = createMcpServer();
@@ -471,7 +566,7 @@ if (httpPort > 0) {
           void mcp.close();
         });
         await mcp.connect(transport);
-        const raw = req.method === "POST" ? await readBody(req, 4 * 1024 * 1024) : "";
+        const raw = req.method === "POST" ? (await readBody(req, 4 * 1024 * 1024)).toString("utf8") : "";
         return await transport.handleRequest(req, res, raw ? JSON.parse(raw) : undefined);
       }
       json(res, 404, { error: "Not found." });

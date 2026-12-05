@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vids Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{
+  --ink:#14110e; --ink2:#1d1915; --ink3:#2a241e; --line:#3a322a;
+  --bone:#f3eadb; --dim:#b3a793; --tally:#ff5a1f; --go:#9fe06a; --warn:#ffc53d; --bad:#ff4d4d;
+  --display:"Big Shoulders Display",Impact,sans-serif; --body:"Hanken Grotesk",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ink);color:var(--bone);font:500 17px/1.4 var(--body);-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:0 16px 104px;background:
+  radial-gradient(1200px 500px at 85% -10%,rgba(255,90,31,.16),transparent 60%),
+  radial-gradient(900px 600px at -10% 30%,rgba(255,197,61,.06),transparent 60%),var(--ink)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;z-index:50;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{max-width:1240px;margin:0 auto}
+.clapper{height:12px;margin:0 -16px;background:repeating-linear-gradient(-55deg,var(--bone) 0 22px,var(--ink) 22px 44px)}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:12px 0 10px}
+h1{font:900 clamp(34px,8.5vw,52px)/.9 var(--display);letter-spacing:.01em;text-transform:uppercase}
+h1 span{color:var(--tally)}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:700 15px var(--mono)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid var(--line);border-radius:99px;background:var(--ink2)}
+.tally{width:12px;height:12px;border-radius:50%;background:var(--dim)}
+.tally.ready{background:var(--go);box-shadow:0 0 14px var(--go)}
+.tally.rolling{background:var(--tally);box-shadow:0 0 16px var(--tally);animation:blink 1s steps(2) infinite}
+.tally.down{background:var(--bad)}
+@keyframes blink{50%{opacity:.25}}
+.hint{margin-top:12px;padding:12px 14px;border-left:5px solid var(--warn);background:var(--ink2);border-radius:var(--r);font-size:16px}
+.cols{display:grid;gap:22px;margin-top:16px}
+@media(min-width:1040px){.cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}}
+h2{font:800 30px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+h2 small{font:700 14px var(--mono);color:var(--dim);letter-spacing:0}
+section{margin-bottom:20px}
+.card{background:var(--ink2);border:2px solid var(--line);border-radius:var(--r);padding:16px}
+label.f{display:block;font:700 13px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 6px}
+label.f:first-child{margin-top:0}
+input[type=text],input[type=number],textarea,select{
+  width:100%;padding:10px 12px;background:var(--ink);border:2px solid var(--line);border-radius:8px;
+  color:var(--bone);font:500 16px/1.4 var(--body)
+}
+textarea{min-height:92px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--tally)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:680px){.row2,.row3{grid-template-columns:1fr}}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tab{background:var(--ink2);color:var(--dim);border:2px solid var(--line);border-radius:99px;padding:8px 16px;font:700 14px var(--mono);text-transform:uppercase;cursor:pointer}
+.tab.active{background:var(--tally);color:var(--ink);border-color:var(--tally)}
+button.btn{
+  background:var(--tally);color:var(--ink);border:none;border-radius:8px;padding:12px 18px;
+  font:800 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;margin-top:14px
+}
+button.btn:hover{filter:brightness(1.08)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn.sec{background:var(--ink3);color:var(--bone);border:2px solid var(--line);font:700 14px var(--mono);padding:9px 13px;margin-top:0}
+button.btn.sec:hover{border-color:var(--bone)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--bone);margin-top:10px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--tally)}
+pre.log{
+  background:var(--ink);border:2px solid var(--line);border-radius:8px;padding:12px;
+  font:500 13px/1.45 var(--mono);color:#93c5fd;white-space:pre-wrap;word-break:break-word;
+  max-height:260px;overflow:auto;margin-top:10px
+}
+.media-item{background:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.media-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 13px var(--mono);margin-bottom:8px}
+.media-head a{color:var(--go);text-decoration:none}
+video,audio{width:100%;border-radius:6px;background:#000}
+</style>
+</head>
+<body>
+<div class="clapper"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Vids <span>Studio</span></h1>
+      <div style="font:700 13px var(--mono);color:var(--dim);margin-top:4px">GOOGLE VIDS AUTOMATION · BRAVE CDP + MCP</div>
+    </div>
+    <div class="status">
+      <div class="pill"><span id="tally-dot" class="tally"></span><span id="status-label">Checking...</span></div>
+      <button class="btn sec" onclick="checkStatus()">Status</button>
+      <button class="btn sec" onclick="checkPlan()">Plan</button>
+      <button class="btn sec" onclick="refreshFiles()">Dailies</button>
+    </div>
+  </header>
+
+  <div id="session-hint" class="hint" hidden></div>
+
+  <div class="cols">
+    <div class="main">
+      <section class="card">
+        <h2>Project &amp; Session <small>Drive / Vids Tab</small></h2>
+        <div class="row2">
+          <div>
+            <label class="f">New Video Title</label>
+            <div style="display:flex;gap:8px">
+              <input id="new-title" type="text" placeholder="Untitled video">
+              <button class="btn sec" onclick="createNewVideo()">Create</button>
+            </div>
+          </div>
+          <div>
+            <label class="f">Open Existing Video (URL or ID)</label>
+            <div style="display:flex;gap:8px">
+              <input id="open-id" type="text" placeholder="https://docs.google.com/videos/d/...">
+              <button class="btn sec" onclick="openExistingVideo()">Open</button>
+            </div>
+          </div>
+        </div>
+        <div class="row2" style="margin-top:10px">
+          <div>
+            <label class="f">Active Project Folder</label>
+            <input id="project-name" type="text" value="vids-studio">
+          </div>
+          <div>
+            <label class="f">Switch Google Account (index / email)</label>
+            <div style="display:flex;gap:8px">
+              <input id="acct-input" type="text" placeholder="0 or name@gmail.com">
+              <button class="btn sec" onclick="switchAcct()">Switch</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('clip', this)">AI Video Clip</button>
+        <button class="tab" onclick="showTab('avatar', this)">AI Avatar</button>
+        <button class="tab" onclick="showTab('audio', this)">Voiceover &amp; Music</button>
+        <button class="tab" onclick="showTab('export', this)">Upload &amp; Export</button>
+      </div>
+
+      <section id="tab-clip" class="card">
+        <h2>AI Video Clip <small>Omni 720p / 1080p</small></h2>
+        <div class="row3">
+          <div>
+            <label class="f">Mode</label>
+            <select id="clip-mode">
+              <option value="create" selected>create (text to video)</option>
+              <option value="animate">animate (image to video)</option>
+              <option value="edit">edit (change video)</option>
+              <option value="extend">extend (continue video)</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">Seconds (3–15)</label>
+            <input id="clip-seconds" type="number" min="3" max="15" value="8">
+          </div>
+          <div>
+            <label class="f">Resolution &amp; Aspect</label>
+            <div style="display:flex;gap:6px">
+              <select id="clip-res">
+                <option value="720p" selected>720p</option>
+                <option value="1080p">1080p</option>
+              </select>
+              <select id="clip-aspect">
+                <option value="16:9" selected>16:9</option>
+                <option value="9:16">9:16</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <label class="f">Prompt</label>
+        <textarea id="clip-prompt" placeholder="Describe the shot: subject, action, camera movement, lighting, style..."></textarea>
+        <div class="row2">
+          <div>
+            <label class="f">Optional Avatar (@Name in prompt)</label>
+            <input id="clip-avatar" type="text" placeholder="e.g. Mia or Me">
+          </div>
+          <div>
+            <label class="f">Optional Source File (upload for animate/edit/extend)</label>
+            <input id="clip-file-upload" type="file" onchange="uploadPicked(this, 'clip-file')">
+            <input id="clip-file" type="hidden">
+          </div>
+        </div>
+        <label class="chk"><input id="clip-insert" type="checkbox"> Insert generated clip into current Vids scene</label>
+        <div class="actions">
+          <button class="btn" onclick="runGenerateClip()">Generate Clip</button>
+          <button class="btn sec" onclick="runExtendNewest()">Extend Newest Clip</button>
+          <button class="btn sec" onclick="runUpscaleNewest()">Upscale Newest 1080p</button>
+        </div>
+      </section>
+
+      <section id="tab-avatar" class="card" hidden>
+        <h2>Talking AI Avatar <small>Max 800 chars</small></h2>
+        <div class="row2">
+          <div>
+            <label class="f">Avatar Name</label>
+            <div style="display:flex;gap:8px">
+              <select id="avatar-select"><option value="">(Default / Load avatars)</option></select>
+              <button class="btn sec" onclick="loadAvatars()">Load</button>
+            </div>
+          </div>
+          <div>
+            <label class="f">Options</label>
+            <label class="chk"><input id="avatar-new-scene" type="checkbox"> Put in new scene</label>
+            <label class="chk"><input id="avatar-tags" type="checkbox"> Add Gemini delivery tags</label>
+          </div>
+        </div>
+        <label class="f">Avatar Script</label>
+        <textarea id="avatar-script" maxlength="800" placeholder="What should the presenter say?"></textarea>
+        <button class="btn" onclick="runAvatar()">Generate Avatar</button>
+      </section>
+
+      <section id="tab-audio" class="card" hidden>
+        <h2>Gemini Voiceover &amp; Music <small>Audio Tracks</small></h2>
+        <div class="row2">
+          <div>
+            <label class="f">Voiceover Voice</label>
+            <div style="display:flex;gap:8px">
+              <select id="voice-select"><option value="">(Default / Load voices)</option></select>
+              <button class="btn sec" onclick="loadVoices()">Load</button>
+            </div>
+          </div>
+          <div>
+            <label class="f">Options</label>
+            <label class="chk"><input id="vo-new-scene" type="checkbox"> Put in new scene</label>
+            <label class="chk"><input id="vo-tags" type="checkbox"> Add Gemini delivery tags</label>
+          </div>
+        </div>
+        <label class="f">Voiceover Script (max 2,500 chars)</label>
+        <textarea id="vo-script" maxlength="2500" placeholder="Plain text narration..."></textarea>
+        <button class="btn" onclick="runVoiceover()">Generate Voiceover</button>
+
+        <hr style="border:none;border-top:2px solid var(--line);margin:18px 0">
+        <label class="f">Background Music Prompt (Pro plans)</label>
+        <input id="music-prompt" type="text" placeholder="e.g. warm acoustic lo-fi beat at 95 bpm">
+        <button class="btn sec" onclick="runMusic()">Generate Music</button>
+      </section>
+
+      <section id="tab-export" class="card" hidden>
+        <h2>Upload Media &amp; Export <small>1080p MP4 / GIF</small></h2>
+        <label class="f">Upload Video, Image, or Audio into Current Scene</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="scene-upload" type="file">
+          <button class="btn sec" onclick="runUploadToScene()">Upload to Scene</button>
+        </div>
+
+        <hr style="border:none;border-top:2px solid var(--line);margin:18px 0">
+        <div class="row2">
+          <div>
+            <label class="f">Export Format</label>
+            <select id="export-format">
+              <option value="mp4" selected>MP4 (1920x1080, 30fps)</option>
+              <option value="gif">GIF</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">Export Filename (Optional)</label>
+            <input id="export-name" type="text" placeholder="my-vids-film">
+          </div>
+        </div>
+        <button class="btn" onclick="runExport()">Export Full Vids Video</button>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Console &amp; Live Task <small id="task-state">Idle</small></h2>
+        <pre id="console-log" class="log">Ready. Click Status to inspect your Google Vids tab in Brave.</pre>
+      </section>
+
+      <section class="card">
+        <h2>Dailies &amp; Exports <small id="files-count">0 files</small></h2>
+        <div id="files-list"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+const TOKEN = "__VIDS_TOKEN__";
+const headers = () => ({ "content-type": "application/json", "x-vids-token": TOKEN });
+const mediaUrl = (p) => `/media?token=${encodeURIComponent(TOKEN)}&path=${encodeURIComponent(p)}`;
+
+function setLog(obj) {
+  document.getElementById("console-log").textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+}
+
+function setTally(state, label) {
+  const dot = document.getElementById("tally-dot");
+  dot.className = "tally " + (state || "");
+  document.getElementById("status-label").textContent = label;
+}
+
+function showTab(name, btn) {
+  ["clip", "avatar", "audio", "export"].forEach(t => {
+    document.getElementById("tab-" + t).hidden = t !== name;
+  });
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+}
+
+async function api(action, body = {}) {
+  setTally("rolling", "Working...");
+  document.getElementById("task-state").textContent = action;
+  const res = await fetch(`/api/${action}`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
+  let data = await res.json();
+  setLog(data);
+  while (data && data.still_working && data.task_id) {
+    document.getElementById("task-state").textContent = `waiting (${data.task_id})`;
+    const w = await fetch("/api/wait", { method: "POST", headers: headers(), body: JSON.stringify({ task_id: data.task_id }) });
+    const wr = await w.json();
+    if (wr.status === "running") {
+      data = { still_working: true, task_id: data.task_id };
+      continue;
+    }
+    if (wr.status === "failed") {
+      setTally("down", "Failed");
+      setLog(wr);
+      throw new Error(wr.error || "Task failed");
+    }
+    data = wr.result ?? wr;
+    setLog(data);
+    break;
+  }
+  document.getElementById("task-state").textContent = "Done";
+  setTally("ready", "Ready");
+  refreshFiles();
+  return data;
+}
+
+async function checkStatus() {
+  try {
+    const s = await api("status");
+    const hint = document.getElementById("session-hint");
+    if (s.signed_in === false) {
+      setTally("down", "Not signed in");
+      hint.hidden = false;
+      hint.textContent = "Sign in to Google Vids inside Brave (port 3934/3935), then click Status again.";
+    } else {
+      hint.hidden = true;
+      setTally("ready", s.account ? `Signed in (${s.account})` : "Signed in");
+    }
+  } catch (e) { setTally("down", "Error"); setLog(String(e)); }
+}
+
+async function checkPlan() {
+  try { await api("plan", {}); } catch (e) { setLog(String(e)); }
+}
+
+async function createNewVideo() {
+  const title = document.getElementById("new-title").value.trim() || undefined;
+  try { await api("new_video", { title }); } catch (e) { setLog(String(e)); }
+}
+
+async function openExistingVideo() {
+  const video = document.getElementById("open-id").value.trim();
+  if (!video) return;
+  try { await api("open_video", { video }); } catch (e) { setLog(String(e)); }
+}
+
+async function switchAcct() {
+  const account = document.getElementById("acct-input").value.trim();
+  if (!account) return;
+  try { await api("account", { account }); } catch (e) { setLog(String(e)); }
+}
+
+async function uploadPicked(input, targetId) {
+  const f = input.files[0];
+  if (!f) return;
+  const res = await fetch(`/api/upload?name=${encodeURIComponent(f.name)}`, {
+    method: "POST", headers: { "x-vids-token": TOKEN }, body: f
+  });
+  const data = await res.json();
+  document.getElementById(targetId).value = data.path;
+  setLog({ uploaded: data.path });
+}
+
+async function runGenerateClip() {
+  const prompt = document.getElementById("clip-prompt").value.trim();
+  if (!prompt) return;
+  const body = {
+    project: document.getElementById("project-name").value.trim() || "vids-studio",
+    mode: document.getElementById("clip-mode").value,
+    prompt,
+    seconds: Number(document.getElementById("clip-seconds").value) || 8,
+    resolution: document.getElementById("clip-res").value,
+    aspect: document.getElementById("clip-aspect").value,
+    insert: document.getElementById("clip-insert").checked,
+  };
+  const av = document.getElementById("clip-avatar").value.trim();
+  if (av) body.avatar = av;
+  const fl = document.getElementById("clip-file").value.trim();
+  if (fl) body.file = fl;
+  try { await api("generate_clip", body); } catch (e) { setLog(String(e)); }
+}
+
+async function runExtendNewest() {
+  const prompt = document.getElementById("clip-prompt").value.trim();
+  if (!prompt) return;
+  try {
+    await api("extend_clip", {
+      project: document.getElementById("project-name").value.trim() || "vids-studio",
+      prompt,
+      seconds: Number(document.getElementById("clip-seconds").value) || 8,
+      resolution: document.getElementById("clip-res").value,
+    });
+  } catch (e) { setLog(String(e)); }
+}
+
+async function runUpscaleNewest() {
+  try {
+    await api("upscale", { project: document.getElementById("project-name").value.trim() || "vids-studio" });
+  } catch (e) { setLog(String(e)); }
+}
+
+async function loadAvatars() {
+  try {
+    const res = await api("avatars", {});
+    const sel = document.getElementById("avatar-select");
+    const list = res.avatars || [];
+    sel.innerHTML = '<option value="">(Default)</option>' + list.map(a => `<option value="${a.name || a}">${a.name || a}</option>`).join("");
+  } catch (e) { setLog(String(e)); }
+}
+
+async function runAvatar() {
+  const script = document.getElementById("avatar-script").value.trim();
+  if (!script) return;
+  const body = {
+    project: document.getElementById("project-name").value.trim() || "vids-studio",
+    script,
+    new_scene: document.getElementById("avatar-new-scene").checked,
+    audio_tags: document.getElementById("avatar-tags").checked,
+  };
+  const av = document.getElementById("avatar-select").value;
+  if (av) body.avatar = av;
+  try { await api("avatar", body); } catch (e) { setLog(String(e)); }
+}
+
+async function loadVoices() {
+  try {
+    const res = await api("voices", {});
+    const sel = document.getElementById("voice-select");
+    const list = res.voices || [];
+    sel.innerHTML = '<option value="">(Default)</option>' + list.map(v => `<option value="${v.name || v}">${v.name || v}</option>`).join("");
+  } catch (e) { setLog(String(e)); }
+}
+
+async function runVoiceover() {
+  const script = document.getElementById("vo-script").value.trim();
+  if (!script) return;
+  const body = {
+    project: document.getElementById("project-name").value.trim() || "vids-studio",
+    script,
+    new_scene: document.getElementById("vo-new-scene").checked,
+    audio_tags: document.getElementById("vo-tags").checked,
+  };
+  const v = document.getElementById("voice-select").value;
+  if (v) body.voice = v;
+  try { await api("voiceover", body); } catch (e) { setLog(String(e)); }
+}
+
+async function runMusic() {
+  const prompt = document.getElementById("music-prompt").value.trim();
+  if (!prompt) return;
+  try {
+    await api("music", { project: document.getElementById("project-name").value.trim() || "vids-studio", prompt });
+  } catch (e) { setLog(String(e)); }
+}
+
+async function runUploadToScene() {
+  const f = document.getElementById("scene-upload").files[0];
+  if (!f) return;
+  try {
+    const up = await fetch(`/api/upload?name=${encodeURIComponent(f.name)}`, {
+      method: "POST", headers: { "x-vids-token": TOKEN }, body: f
+    });
+    const { path } = await up.json();
+    await api("upload_media", { file: path });
+  } catch (e) { setLog(String(e)); }
+}
+
+async function runExport() {
+  const body = {
+    project: document.getElementById("project-name").value.trim() || "vids-studio",
+    format: document.getElementById("export-format").value,
+  };
+  const name = document.getElementById("export-name").value.trim();
+  if (name) body.name = name;
+  try { await api("export", body); } catch (e) { setLog(String(e)); }
+}
+
+async function refreshFiles() {
+  try {
+    const res = await fetch("/api/files", { headers: { "x-vids-token": TOKEN } });
+    const data = await res.json();
+    const files = data.files || [];
+    document.getElementById("files-count").textContent = `${files.length} file(s)`;
+    const root = document.getElementById("files-list");
+    root.innerHTML = files.map(f => {
+      const url = mediaUrl(f.path);
+      const isVid = [".mp4", ".webm", ".mov"].includes(f.ext);
+      const isAud = [".wav", ".mp3", ".m4a"].includes(f.ext);
+      const player = isVid ? `<video controls preload="metadata" src="${url}"></video>`
+        : isAud ? `<audio controls preload="metadata" src="${url}"></audio>`
+        : `<img src="${url}" style="max-width:100%;border-radius:6px">`;
+      return `<div class="media-item"><div class="media-head"><span>${f.name}</span><a href="${url}" download="${f.name}">Download ⬇</a></div>${player}</div>`;
+    }).join("") || '<div style="color:var(--dim);font-size:14px">No exported clips yet.</div>';
+  } catch {}
+}
+
+checkStatus();
+</script>
+</body>
+</html>
