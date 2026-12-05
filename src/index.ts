@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { basename, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HOME_DIR } from "./chrome.js";
-import { OUTPUT_ROOT, addCaptions, blurBox, planCheck, switchAccount, clearScenes, cornerPresenter, placeLayer, seekTo, setSound, splitScene, uploadMedia, customAvatar, finishCustomAvatar, exportVideo, extendClip, generateClip, makeMusic, upscaleClip, insertClip, listAvatars, makeAvatar, makeVoiceover, listVoices, newVideo, openVideo, prepareClip, prepareScript, sheetClips, status } from "./vids.js";
+import { OUTPUT_ROOT, addCaptions, blurBox, planCheck, switchAccount, clearScenes, cornerPresenter, placeLayer, seekTo, setSound, splitScene, uploadMedia, customAvatar, finishCustomAvatar, exportVideo, extendClip, generateClip, makeMusic, upscaleClip, insertClip, listAvatars, makeAvatar, makeVoiceover, listVoices, newVideo, openVideo, prepareClip, prepareScript, sheetClips, syncSheetClips, status } from "./vids.js";
 
 // A stray rejected promise must never take the whole tool down (one did, mid-validation).
 process.on("unhandledRejection", (err) => console.error("vids-mcp: unhandled rejection:", err));
@@ -541,6 +541,7 @@ if (httpPort > 0) {
           avatars: () => serial(() => listAvatars(body.video)),
           voices: () => serial(() => listVoices(body.video)),
           clips: () => serial(() => sheetClips(body.video)),
+          sync_clips: () => serial(() => syncSheetClips(body as any)),
           insert_clip: () => serial(() => insertClip(body as any)),
           generate_clip: () => patient("vids_generate_clip", serial(() => generateClip(body as any))),
           extend_clip: () => patient("vids_extend_clip", serial(() => extendClip(body as any))),

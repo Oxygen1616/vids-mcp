@@ -317,7 +317,10 @@ details.raw summary{cursor:pointer;font:700 12px var(--mono);color:var(--dim);us
       </section>
 
       <section class="card">
-        <h2>Dailies &amp; Exports <small id="files-count">0 files</small></h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <h2 style="margin:0">Dailies &amp; Exports <small id="files-count">0 files</small></h2>
+          <button class="btn sec" onclick="syncFromSheet()">Sync Vids Sheet</button>
+        </div>
         <div id="files-list"></div>
       </section>
     </aside>
@@ -466,6 +469,12 @@ async function checkStatus() {
 
 async function checkPlan() {
   try { await api("plan", {}); } catch (e) { setLog(String(e)); }
+}
+
+async function syncFromSheet() {
+  try {
+    await api("sync_clips", { project: document.getElementById("project-name").value.trim() || "vids-studio" });
+  } catch (e) { setLog(String(e)); }
 }
 
 async function createNewVideo() {

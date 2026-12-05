@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
@@ -862,6 +862,28 @@ export async function switchAccount(o: { account: string }): Promise<Record<stri
 export async function sheetClips(video?: string): Promise<Card[]> {
   const page = await editorPage(video);
   return cards(await openPanel(page, "ai_video"));
+}
+
+export async function syncSheetClips(o: { video?: string; project?: string }): Promise<{ saved: string[]; total_in_sheet: number }> {
+  const page = await editorPage(o.video);
+  const all = await cards(await openPanel(page, "ai_video"));
+  const project = (o.project || "vids-studio").replace(/[^\w.-]+/g, "_");
+  const dir = join(OUTPUT_ROOT, project);
+  mkdirSync(dir, { recursive: true });
+  const manifestPath = join(dir, ".synced.json");
+  let seen: Record<string, string> = {};
+  try {
+    if (existsSync(manifestPath)) seen = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch {}
+  const saved: string[] = [];
+  for (const card of all) {
+    if (seen[card.src] && existsSync(seen[card.src])) continue;
+    const file = await saveCard(page, card, project);
+    seen[card.src] = file;
+    saved.push(file);
+  }
+  writeFileSync(manifestPath, JSON.stringify(seen, null, 2));
+  return { saved, total_in_sheet: all.length };
 }
 
 export async function insertClip(o: { video?: string; index?: number }): Promise<{ inserted: string; video_length: string }> {
