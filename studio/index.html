@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vids Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314110e'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%233a322a' stroke-width='3'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Impact,Arial Black,sans-serif' font-weight='900' font-size='34'%3E%3Ctspan fill='%23ffffff'%3EV%3C/tspan%3E%3Ctspan fill='%23ff5a1f'%3ES%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -362,6 +363,12 @@ async function api(action, body = {}) {
 async function checkStatus() {
   try {
     const s = await api("status");
+    const rawAccount = typeof s.account === "string" ? s.account : "";
+    const firstName = rawAccount.replace(/\s*\([^)]*\).*$/, "").trim().split(/\s+/)[0] || "";
+    if (s.account) {
+      s.account = rawAccount.replace(/\s*\([^)]*@[^)]*\)/g, "").trim();
+      setLog(s);
+    }
     const hint = document.getElementById("session-hint");
     if (s.signed_in === false) {
       setTally("down", "Not signed in");
@@ -369,7 +376,7 @@ async function checkStatus() {
       hint.textContent = "Sign in to Google Vids inside Brave (port 3934/3935), then click Status again.";
     } else {
       hint.hidden = true;
-      setTally("ready", s.account ? `Signed in (${s.account})` : "Signed in");
+      setTally("ready", firstName ? `Signed in (${firstName})` : "Signed in");
     }
   } catch (e) { setTally("down", "Error"); setLog(String(e)); }
 }
