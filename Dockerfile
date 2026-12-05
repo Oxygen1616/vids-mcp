@@ -17,7 +17,8 @@ RUN npm run build && npm prune --omit=dev
 ENV NODE_ENV=production \
     VIDS_MCP_PORT=8790 \
     VIDS_MCP_BIND=0.0.0.0 \
-    VIDS_MCP_HOME=/data/.vids-mcp
+    VIDS_MCP_HOME=/data/.vids-mcp \
+    VIDS_MCP_OUTPUT=/data/out
 
 EXPOSE 8790
 

@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { basename, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HOME_DIR } from "./chrome.js";
-import { addCaptions, blurBox, planCheck, switchAccount, clearScenes, cornerPresenter, placeLayer, seekTo, setSound, splitScene, uploadMedia, customAvatar, finishCustomAvatar, exportVideo, extendClip, generateClip, makeMusic, upscaleClip, insertClip, listAvatars, makeAvatar, makeVoiceover, listVoices, newVideo, openVideo, prepareClip, prepareScript, sheetClips, status } from "./vids.js";
+import { OUTPUT_ROOT, addCaptions, blurBox, planCheck, switchAccount, clearScenes, cornerPresenter, placeLayer, seekTo, setSound, splitScene, uploadMedia, customAvatar, finishCustomAvatar, exportVideo, extendClip, generateClip, makeMusic, upscaleClip, insertClip, listAvatars, makeAvatar, makeVoiceover, listVoices, newVideo, openVideo, prepareClip, prepareScript, sheetClips, status } from "./vids.js";
 
 // A stray rejected promise must never take the whole tool down (one did, mid-validation).
 process.on("unhandledRejection", (err) => console.error("vids-mcp: unhandled rejection:", err));
@@ -451,7 +451,7 @@ const MIME: Record<string, string> = {
 const inside = (file: string, dir: string) => resolve(file).startsWith(resolve(dir) + sep);
 
 function sendMedia(req: IncomingMessage, res: ServerResponse, file: string) {
-  if (!inside(file, HOME_DIR) || !existsSync(file)) return json(res, 404, { error: "Not found." });
+  if (!(inside(file, OUTPUT_ROOT) || inside(file, HOME_DIR)) || !existsSync(file)) return json(res, 404, { error: "Not found." });
   const { size } = statSync(file);
   const type = MIME[extname(file).toLowerCase()] ?? "application/octet-stream";
   const range = req.headers.range?.match(/bytes=(\d*)-(\d*)/);
@@ -516,7 +516,10 @@ if (httpPort > 0) {
       if (given !== token) return json(res, 401, { error: "Missing or wrong token." });
 
       if (req.method === "GET" && url.pathname === "/media") return sendMedia(req, res, url.searchParams.get("path") ?? "");
-      if (req.method === "GET" && url.pathname === "/api/files") return json(res, 200, { files: listOutputFiles(HOME_DIR) });
+      if (req.method === "GET" && url.pathname === "/api/files") {
+        const merged = [...listOutputFiles(OUTPUT_ROOT), ...listOutputFiles(HOME_DIR)].sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, 60);
+        return json(res, 200, { files: merged });
+      }
 
       if (req.method === "POST" && url.pathname === "/api/upload") {
         const name = basename(url.searchParams.get("name") ?? "upload").replace(/[^\w.-]+/g, "_");
