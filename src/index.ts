@@ -534,8 +534,8 @@ if (httpPort > 0) {
         const body = JSON.parse(raw) as Record<string, any>;
         const handlers: Record<string, () => Promise<unknown>> = {
           status: () => serial(() => status()),
-          account: () => serial(() => switchAccount(body.account)),
-          plan: () => serial(() => planCheck(body.video)),
+          account: () => serial(() => switchAccount(body as any)),
+          plan: () => serial(() => planCheck(body as any)),
           new_video: () => serial(() => newVideo(body.title)),
           open_video: () => serial(() => openVideo(body.video)),
           avatars: () => serial(() => listAvatars(body.video)),

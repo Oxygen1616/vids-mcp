@@ -331,6 +331,11 @@ async function api(action, body = {}) {
   const res = await fetch(`/api/${action}`, { method: "POST", headers: headers(), body: JSON.stringify(body) });
   let data = await res.json();
   setLog(data);
+  if (!res.ok || (data && data.error)) {
+    setTally("down", "Error");
+    document.getElementById("task-state").textContent = "Error";
+    throw new Error((data && data.error) || `HTTP ${res.status}`);
+  }
   while (data && data.still_working && data.task_id) {
     document.getElementById("task-state").textContent = `waiting (${data.task_id})`;
     const w = await fetch("/api/wait", { method: "POST", headers: headers(), body: JSON.stringify({ task_id: data.task_id }) });
