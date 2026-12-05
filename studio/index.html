@@ -188,7 +188,12 @@ details.raw summary{cursor:pointer;font:700 12px var(--mono);color:var(--dim);us
             <div>
               <label class="f">Avatar Name</label>
               <div style="display:flex;gap:8px">
-                <select id="avatar-select"><option value="">(Default / Load avatars)</option></select>
+                <select id="avatar-select">
+                <option value="">(Default avatar)</option>
+                <option value="Sofia">Sofia</option>
+                <option value="Mia">Mia</option>
+                <option value="Me">Me</option>
+              </select>
                 <button class="btn sec" onclick="loadAvatars()">Load</button>
               </div>
             </div>
@@ -213,7 +218,20 @@ details.raw summary{cursor:pointer;font:700 12px var(--mono);color:var(--dim);us
             <div>
               <label class="f">Voiceover Voice</label>
               <div style="display:flex;gap:8px">
-                <select id="voice-select"><option value="">(Default / Load voices)</option></select>
+                <select id="voice-select">
+                <option value="">(Default voice)</option>
+                <option value="Tova">Tova</option>
+                <option value="Nyla">Nyla</option>
+                <option value="Holt">Holt</option>
+                <option value="Kore">Kore</option>
+                <option value="Puck">Puck</option>
+                <option value="Fenrir">Fenrir</option>
+                <option value="Aoede">Aoede</option>
+                <option value="Charon">Charon</option>
+                <option value="Zephyr">Zephyr</option>
+                <option value="Leda">Leda</option>
+                <option value="Orus">Orus</option>
+              </select>
                 <button class="btn sec" onclick="loadVoices()">Load</button>
               </div>
             </div>
@@ -547,8 +565,12 @@ async function loadAvatars() {
   try {
     const res = await api("avatars", {});
     const sel = document.getElementById("avatar-select");
-    const list = res.avatars || [];
-    sel.innerHTML = '<option value="">(Default)</option>' + list.map(a => `<option value="${a.name || a}">${a.name || a}</option>`).join("");
+    const list = Array.isArray(res) ? res : (res.avatars || []);
+    if (list.length) {
+      sel.innerHTML = '<option value="">(Default avatar)</option>' + list.map(a => `<option value="${a.name || a}">${a.name || a}${a.voice ? ` (${a.voice})` : ""}</option>`).join("");
+    } else {
+      document.getElementById("task-summary").textContent = "No extra avatars returned from Vids tab; keeping built-in presets.";
+    }
   } catch (e) { setLog(String(e)); }
 }
 
@@ -570,8 +592,12 @@ async function loadVoices() {
   try {
     const res = await api("voices", {});
     const sel = document.getElementById("voice-select");
-    const list = res.voices || [];
-    sel.innerHTML = '<option value="">(Default)</option>' + list.map(v => `<option value="${v.name || v}">${v.name || v}</option>`).join("");
+    const list = Array.isArray(res) ? res : (res.voices || []);
+    if (list.length) {
+      sel.innerHTML = '<option value="">(Default voice)</option>' + list.map(v => `<option value="${v.name || v}">${v.name || v}${v.description ? ` — ${v.description}` : ""}</option>`).join("");
+    } else {
+      document.getElementById("task-summary").textContent = "No extra voices returned from Vids tab; keeping built-in presets.";
+    }
   } catch (e) { setLog(String(e)); }
 }
 
